@@ -1,0 +1,370 @@
+
+======================================================================
+  STEP 1: INGEST AND NORMALIZE
+======================================================================
+  Loaded  204 rows  [WCQ_Europe]  weight=1.0
+  Loaded   72 rows  [World_Cup_2026]  weight=1.0
+  Loaded  291 rows  [Friendly_2026]  weight=0.65
+  Loaded  388 rows  [Friendly_2022]  weight=0.5
+  Loaded  156 rows  [NL_2026]  weight=0.9
+
+  Total raw rows: 1111
+  After status=='complete' filter: 809 rows (302 excluded)
+  WC future rows in complete set: 0 — ASSERTION PASSED
+
+--- Reshaping to team-centric long format ---
+  Long format rows: 1618 (= 809 matches × 2)
+
+  Austria string check → found: ['Austria']
+
+  Austria rows: 14
+
+  Null count summary for Austria slice:
+goals_for        0
+goals_against    0
+xg_for           0
+xg_against       0
+shots_for        0
+shots_against    0
+sot_for          0
+sot_against      0
+possession       0
+odds_win         0
+odds_draw        0
+odds_loss        0
+
+  ⚠  BLOWOUT FLAG (goals_for > 8):
+               team        opponent   competition  goals_for  goals_against
+             Norway         Moldova    WCQ_Europe       11.0            1.0
+            Austria      San Marino    WCQ_Europe       10.0            0.0
+           Portugal         Armenia    WCQ_Europe        9.0            1.0
+Trinidad and Tobago        Barbados Friendly_2022        9.0            0.0
+             Norway         Armenia Friendly_2022        9.0            0.0
+           Bulgaria Solomon Islands Friendly_2026       10.0            2.0
+
+======================================================================
+  STEP 2: FEATURE ENGINEERING (Austria Slice)
+======================================================================
+  Suspect zero-xG rows (xg==0 AND shots>3): 0
+
+  Austria feature engineering complete.
+  Tier distribution:
+opponent_tier
+weak      11
+mid        2
+strong     1
+
+  Global suspect zero-xG rows flagged: 25
+
+======================================================================
+  STEP 3: SUSTAINABILITY DIAGNOSTICS
+======================================================================
+  Austria matches with valid xG: 14 / 14
+                            Metric                 Value
+Total goals_for (valid xG matches)                  34.0
+                      Total xg_for                 24.83
+               Total goals_against                   7.0
+                  Total xg_against                 13.22
+  Finishing overperformance (G-xG)                 +9.17
+                 Finishing Z-score                +1.840
+          Finishing classification Partially sustainable
+Defensive overperformance (xGA-GA)                 +6.22
+                 Defensive Z-score                +1.711
+          Defensive classification Partially sustainable
+       Weak-opp share of goals_for                 88.2%
+          Weak-opp share of xg_for                 77.9%
+
+======================================================================
+  STEP 4: OPPONENT-ADJUSTED TEAM RATINGS (Dixon-Coles iterative)
+======================================================================
+
+--- Building blended scoring variable ---
+  Global weighted baseline mu = 1.3583
+
+--- Running 10 iterations ---
+  Iteration  1: max delta = 2.371361
+  Iteration  3: max delta = 1.638524
+  Iteration  5: max delta = 1.920297
+  Iteration  7: max delta = 1.580121
+  Iteration  9: max delta = 0.900090
+  Iteration 10: max delta = 0.820252
+
+--- Applying shrinkage toward 1.00 ---
+
+  Austria attack (shrunk) : 1.2143
+  Austria defence (shrunk): 0.7256
+  Austria overall rating  : 1.2936
+  Austria rank            : 19 / 86
+  Austria percentile      : 77.9th
+
+  Top 15 teams by overall rating (WCQ/WC pool):
+ rank        team  attack  defence  overall  weighted_n
+    1       Spain  1.7554   0.5716   1.7525     10.1000
+    2     England  1.5580   0.5371   1.7031     10.9500
+    3      France  1.5737   0.6356   1.5735      9.6000
+    4    Portugal  1.6790   0.7189   1.5282      8.4500
+    5     Germany  1.5204   0.6603   1.5174     10.1000
+    6     Belgium  1.4965   0.7005   1.4617     12.1000
+    7      Brazil  1.6847   0.7947   1.4560      4.6000
+    8     Denmark  1.5708   0.7460   1.4511      9.6500
+    9 Netherlands  1.3943   0.6754   1.4368     11.6000
+   10      Mexico  1.2070   0.5988   1.4198      9.7000
+   11     Croatia  1.3809   0.7005   1.4041     12.1000
+   12      Norway  1.3502   0.7117   1.3773     12.6000
+   13 Switzerland  1.2789   0.6840   1.3674     10.1000
+   14      Turkey  1.4651   0.7951   1.3574     10.8000
+   15     Morocco  1.2933   0.7209   1.3394      5.2500
+
+======================================================================
+  STEP 5: POISSON LAMBDA ESTIMATION
+======================================================================
+
+  mu (global baseline)        = 1.3583
+  Austria attack (shrunk)     = 1.2143
+  Austria defence (shrunk)    = 0.7256
+  lambda_for  (neutral)       = 1.6494
+  lambda_against (neutral)    = 0.9856
+
+  Home split: lambda_for=1.9580, lambda_against=0.9038  (wn=7.0)
+  Away split: lambda_for=1.6979, lambda_against=0.8498  (wn=4.5)
+
+--- Fixture-specific lambdas for WC2026 Group J ---
+  Jordan      : λ_austria=1.4574, λ_opponent=1.0893 [wn=5.6] OK
+  Argentina   : λ_austria=1.2503, λ_opponent=1.2822 [wn=4.0] OK
+  Algeria     : λ_austria=1.3157, λ_opponent=1.1464 [wn=4.9] OK
+
+======================================================================
+  STEP 6: POISSON MATCH SIMULATIONS (200,000 runs each)
+======================================================================
+
+  [Jordan] 
+    λ_austria=1.4574  λ_opponent=1.0893
+    P(W)=0.456  P(D)=0.263  P(L)=0.282
+    Fair odds: W=2.19  D=3.81  L=3.55
+    Sharp odds: W=2.10  D=3.65  L=3.40
+    O1.5=0.725  O2.5=0.470  O3.5=0.253
+    CS=0.335  BTTS=0.512
+    Mode scoreline: 1-1
+
+  [Argentina] 
+    λ_austria=1.2503  λ_opponent=1.2822
+    P(W)=0.359  P(D)=0.267  P(L)=0.374
+    Fair odds: W=2.79  D=3.74  L=2.68
+    Sharp odds: W=2.67  D=3.58  L=2.56
+    O1.5=0.718  O2.5=0.464  O3.5=0.248
+    CS=0.279  BTTS=0.513
+    Mode scoreline: 1-1
+
+  [Algeria] 
+    λ_austria=1.3157  λ_opponent=1.1464
+    P(W)=0.404  P(D)=0.272  P(L)=0.324
+    Fair odds: W=2.47  D=3.68  L=3.09
+    Sharp odds: W=2.37  D=3.52  L=2.95
+    O1.5=0.704  O2.5=0.446  O3.5=0.234
+    CS=0.317  BTTS=0.499
+    Mode scoreline: 1-1
+
+  [Average Opponent] 
+    λ_austria=1.6494  λ_opponent=0.9856
+    P(W)=0.530  P(D)=0.245  P(L)=0.225
+    Fair odds: W=1.89  D=4.09  L=4.44
+    Sharp odds: W=1.80  D=3.91  L=4.25
+    O1.5=0.739  O2.5=0.490  O3.5=0.272
+    CS=0.374  BTTS=0.505
+    Mode scoreline: 1-0
+
+======================================================================
+  STEP 7: MARKET COMPARISON — Austria vs Jordan
+======================================================================
+  Match: Austria vs Jordan  [Jun 17 2026 - 4:00am]
+  Raw market odds: W=1.3  D=5.5  L=9.0
+
+  Market overround: 6.22%
+       Outcome Market_Prob Model_Prob Gap (Mkt-Mdl) Sharp_Price Mkt_Listed   Flag
+ Win (Austria)       0.724      0.456        +0.268        2.10       1.30 ⚠ EDGE
+          Draw       0.171      0.263        -0.091        3.65       5.50 ⚠ EDGE
+Loss (Austria)       0.105      0.282        -0.177        3.40       9.00 ⚠ EDGE
+
+--- Scoreline distribution: Austria vs Jordan (top 15) ---
+Scoreline_str  Probability Austria odds
+          1-1     0.125725         7.95
+          1-0     0.112690         8.87
+          2-1     0.091885        10.88
+          0-1     0.085105        11.75
+          2-0     0.083900        11.92
+          0-0     0.077505        12.90
+          1-2     0.067865        14.74
+          2-2     0.049650        20.14
+          0-2     0.045385        22.03
+          3-1     0.043800        22.83
+          3-0     0.040470        24.71
+          1-3     0.024240        41.25
+          3-2     0.023860        41.91
+          2-3     0.018365        54.45
+          0-3     0.016500        60.61
+
+======================================================================
+  STEP 8: STABILITY AND SPLIT ANALYSIS
+======================================================================
+               split  n  weighted_n  lambda_for  lambda_against  win_pct
+                 All 14       11.45      1.9806          0.8066    0.786
+                Home  9        6.95      2.1356          0.8567    0.778
+                Away  5        4.50      1.7411          0.7291    0.800
+Competitive (WCQ+WC)  8        8.00      2.0561          0.8019    0.750
+            Friendly  6        3.45      1.8054          0.8174    0.833
+           vs Strong  1        0.50      1.8110          1.0990    1.000
+              vs Mid  2        1.50      1.2220          1.0930    0.000
+             vs Weak 11        9.45      2.1100          0.7456    0.909
+
+======================================================================
+  STEP 9: FULL OUTPUT SUMMARY
+======================================================================
+
+--- 1. DATA AUDIT SUMMARY ---
+                                                   File    Competition  Weight  Rows_Raw
+international-wc-qualification-europe-matches-2026-to-2     WCQ_Europe    1.00       204
+international-world-cup-matches-2026-to-2026-stats_f539 World_Cup_2026    1.00        72
+international-international-friendlies-matches-2026-to-  Friendly_2026    0.65       291
+international-international-friendlies-matches-2022-to-  Friendly_2022    0.50       388
+international-uefa-nations-league-matches-2026-to-2027-        NL_2026    0.90       156
+
+  Total raw rows loaded    : 1111
+  After status==complete   : 809 (72.8%)
+  Austria rows (complete)  : 14
+  Austria valid xG rows    : 14
+  Excluded (non-complete)  : 302
+  WC rows (all incomplete) : 72
+  NL rows (all incomplete) : 156
+
+--- 2. AUSTRIA RAW WEIGHTED STATS ---
+           Stat  Weighted_Mean  N_valid
+      goals_for         2.5371       14
+  goals_against         0.4934       14
+         xg_for         1.7421       14
+     xg_against         0.9407       14
+      shots_for        13.8210       14
+  shots_against         9.4760       14
+        sot_for         6.4454       14
+conversion_rate         0.1649       14
+  shot_accuracy         0.4394       14
+    xg_per_shot         0.1353       14
+
+--- 3. SUSTAINABILITY DIAGNOSTICS (recap) ---
+                            Metric                 Value
+Total goals_for (valid xG matches)                  34.0
+                      Total xg_for                 24.83
+               Total goals_against                   7.0
+                  Total xg_against                 13.22
+  Finishing overperformance (G-xG)                 +9.17
+                 Finishing Z-score                +1.840
+          Finishing classification Partially sustainable
+Defensive overperformance (xGA-GA)                 +6.22
+                 Defensive Z-score                +1.711
+          Defensive classification Partially sustainable
+       Weak-opp share of goals_for                 88.2%
+          Weak-opp share of xg_for                 77.9%
+
+--- 4. TEAM RATINGS TABLE ---
+ rank        team  attack  defence  overall  weighted_n  z_shrink
+    1       Spain  1.7554   0.5716   1.7525     10.1000    0.6273
+    2     England  1.5580   0.5371   1.7031     10.9500    0.6460
+    3      France  1.5737   0.6356   1.5735      9.6000    0.6154
+    4    Portugal  1.6790   0.7189   1.5282      8.4500    0.5848
+    5     Germany  1.5204   0.6603   1.5174     10.1000    0.6273
+    6     Belgium  1.4965   0.7005   1.4617     12.1000    0.6685
+    7      Brazil  1.6847   0.7947   1.4560      4.6000    0.4340
+    8     Denmark  1.5708   0.7460   1.4511      9.6500    0.6166
+    9 Netherlands  1.3943   0.6754   1.4368     11.6000    0.6591
+   10      Mexico  1.2070   0.5988   1.4198      9.7000    0.6178
+   11     Croatia  1.3809   0.7005   1.4041     12.1000    0.6685
+   12      Norway  1.3502   0.7117   1.3773     12.6000    0.6774
+   13 Switzerland  1.2789   0.6840   1.3674     10.1000    0.6273
+   14      Turkey  1.4651   0.7951   1.3574     10.8000    0.6429
+   15     Morocco  1.2933   0.7209   1.3394      5.2500    0.4667
+
+  Austria:
+ rank    team  attack  defence  overall  weighted_n  z_shrink
+   19 Austria  1.2143   0.7256   1.2936     11.4500    0.6562
+
+--- 5. AUSTRIA POISSON PARAMETERS ---
+  Neutral:  λ_for=1.6494  λ_against=0.9856
+  Home:     λ_for=1.9580   λ_against=0.9038
+  Away:     λ_for=1.6979   λ_against=0.8498
+
+--- 6. PER-FIXTURE SIMULATION RESULTS ---
+             Fixture λ_AUT λ_OPP  P(W)  P(D)  P(L) Fair W Sharp W  O2.5    CS  BTTS
+   Austria vs Jordan 1.457 1.089 0.456 0.263 0.282   2.19    2.10 0.470 0.335 0.512
+Austria vs Argentina 1.250 1.282 0.359 0.267 0.374   2.79    2.67 0.464 0.279 0.513
+  Austria vs Algeria 1.316 1.146 0.404 0.272 0.324   2.47    2.37 0.446 0.317 0.499
+
+--- 7. SCORELINE DISTRIBUTION — Austria vs Jordan ---
+Scoreline_str  Probability Fair_Odds
+          1-1       0.1257      7.96
+          1-0       0.1127      8.87
+          2-1       0.0919     10.88
+          0-1       0.0851     11.75
+          2-0       0.0839     11.92
+          0-0       0.0775     12.90
+          1-2       0.0679     14.73
+          2-2       0.0496     20.16
+          0-2       0.0454     22.03
+          3-1       0.0438     22.83
+          3-0       0.0405     24.69
+          1-3       0.0242     41.32
+          3-2       0.0239     41.84
+          2-3       0.0184     54.35
+          0-3       0.0165     60.61
+
+--- 8. MARKET VS MODEL — Austria vs Jordan ---
+       Outcome Market_Prob Model_Prob Gap (Mkt-Mdl) Sharp_Price Mkt_Listed   Flag
+ Win (Austria)       0.724      0.456        +0.268        2.10       1.30 ⚠ EDGE
+          Draw       0.171      0.263        -0.091        3.65       5.50 ⚠ EDGE
+Loss (Austria)       0.105      0.282        -0.177        3.40       9.00 ⚠ EDGE
+
+--- 9. STABILITY SPLITS TABLE ---
+               split  n  weighted_n  lambda_for  lambda_against  win_pct
+                 All 14       11.45      1.9806          0.8066    0.786
+                Home  9        6.95      2.1356          0.8567    0.778
+                Away  5        4.50      1.7411          0.7291    0.800
+Competitive (WCQ+WC)  8        8.00      2.0561          0.8019    0.750
+            Friendly  6        3.45      1.8054          0.8174    0.833
+           vs Strong  1        0.50      1.8110          1.0990    1.000
+              vs Mid  2        1.50      1.2220          1.0930    0.000
+             vs Weak 11        9.45      2.1100          0.7456    0.909
+
+--- 10. FINAL BETTING VERDICT ---
+
+  Model-derived betting verdict for Austria at WC2026 Group J:
+  (All conclusions are model-derived. Verify with current market prices.)
+
+  • Austria vs Jordan: Model gives P(W)=0.456 (fair=2.19).
+    Market no-vig P(W) ≈ 0.724 (listed=1.30).
+    → Model sees Austria as OVERVALUED to win (market - model = +0.268).
+
+  • Austria vs Argentina: P(W)=0.359, P(Draw)=0.267.
+    λ_austria=1.250, λ_argentina=1.282.
+
+  • Austria vs Algeria: P(W)=0.404, P(O2.5)=0.446.
+
+  • Finishing Z=+1.84: Austria has overperformed xG significantly.
+    Regression risk: 1.8σ suggests goal-scoring rate may not sustain.
+
+  • Defensive Z=+1.71: Austria's defensive record overperformed xGA.
+    Clean sheet / BTTS markets should be approached cautiously.
+
+  • 88% of Austria's goals came vs weak opponents.
+    Attack rating may be inflated; treat with caution vs WC-level sides.
+
+======================================================================
+  SAVING OUTPUT CSV
+======================================================================
+  Saved: output/austria_wc2026_model_output.csv
+             fixture  lambda_austria  lambda_opponent  win_prob  draw_prob  loss_prob  fair_win_odds  sharp_win_odds  over25_prob  clean_sheet_prob  btts_prob
+   Austria vs Jordan          1.4574           1.0893    0.4557     0.2625     0.2818         2.1943          2.0998       0.4697            0.3348     0.5122
+Austria vs Argentina          1.2503           1.2822    0.3590     0.2674     0.3736         2.7851          2.6652       0.4635            0.2790     0.5129
+  Austria vs Algeria          1.3157           1.1464    0.4043     0.2719     0.3239         2.4737          2.3672       0.4457            0.3173     0.4992
+
+======================================================================
+  PIPELINE COMPLETE
+======================================================================
+  All steps executed successfully.

@@ -1,0 +1,4 @@
+fixture,lambda_austria,lambda_opponent,win_prob,draw_prob,loss_prob,fair_win_odds,sharp_win_odds,over25_prob,clean_sheet_prob,btts_prob
+Austria vs Jordan,1.4574,1.0893,0.4557,0.2625,0.2818,2.1943,2.0998,0.4697,0.3348,0.5122
+Austria vs Argentina,1.2503,1.2822,0.359,0.2674,0.3736,2.7851,2.6652,0.4635,0.279,0.5129
+Austria vs Algeria,1.3157,1.1464,0.4043,0.2719,0.3239,2.4737,2.3672,0.4457,0.3173,0.4992
